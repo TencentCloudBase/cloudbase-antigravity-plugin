@@ -1,0 +1,33 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "cloudbase",
+  "displayName": "Tencent CloudBase",
+  "version": "0.1.0",
+  "description": "Build, deploy, and manage CloudBase web apps, mini programs, databases, cloud functions, and storage from Antigravity, with guided skills and browser sign-in.",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "List my CloudBase environments and show which one this project is using.",
+    "Explain whether this project should use CloudBase NoSQL or PostgreSQL, and why.",
+    "Build a minimal web app with a database-backed Todo list, then show me how to preview it."
+  ],
+  "author": {
+    "name": "Tencent CloudBase",
+    "email": "bookerzhao@tencent.com",
+    "url": "https://cloudbase.net"
+  },
+  "homepage": "https://github.com/TencentCloudBase/cloudbase-antigravity-plugin",
+  "repository": "https://github.com/TencentCloudBase/cloudbase-antigravity-plugin",
+  "license": "MIT",
+  "keywords": [
+    "cloudbase",
+    "tencent-cloud",
+    "baas",
+    "mcp",
+    "web-development",
+    "miniprogram",
+    "database",
+    "cloud-functions",
+    "storage",
+    "deployment"
+  ]
+}
