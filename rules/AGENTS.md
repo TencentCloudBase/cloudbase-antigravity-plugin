@@ -1,6 +1,6 @@
 # When to use CloudBase
 
-Use the `cloudbase` plugin when the task touches CloudBase (腾讯云开发 / TCB / 微信云开发): environments, databases, cloud functions, CloudRun, storage, authentication, hosting, or deployment. Load the `cloudbase` skill for capability routing, `minimal-web-baas-demo` for a small full-stack demo, and `cloudbase-mcp` for connection and tool questions.
+Use the `cloudbase` plugin when the task touches CloudBase (腾讯云开发 / TCB / 微信云开发): environments, databases, cloud functions, CloudRun, storage, authentication, hosting, or deployment. Load the `cloudbase` skill for capability routing and platform workflows.
 
 Do not use it for projects that have no CloudBase backend, for plain frontend work that never touches CloudBase, or for self-hosted backends. Respect the user's own rules and configuration: this rule states boundaries and never overrides local customizations.
 

@@ -32,8 +32,9 @@ const GENERATED_ROOTS = ["skills", "assets"];
 // Prose mentions of files that live in other, unbundled CloudBase skills. They
 // are not links into this plugin. checkReferences() skips only these exact
 // strings; every other unresolved relative path is a hard error in both modes.
+// Generic placeholders such as `references/<skill-id>/SKILL.md` are skipped by
+// the placeholder rule in checkReferences(), not registered here.
 const EXTERNAL_PROSE = new Map([
-  ["skills/cloudbase/SKILL.md", ["references/<skill-id>/SKILL.md"]],
   ["skills/cloudbase/references/deployment-workflow.md", ["references/protocols/deployment-share.md"]],
   ["skills/cloudbase/references/tooling-fallback.md", ["references/core.md"]],
 ]);
@@ -159,6 +160,24 @@ function checkReferences(files) {
   return { problems, notes };
 }
 
+/** Rules are always-on: a skill named there must exist in the bundle. */
+function checkRuleSkillRefs() {
+  const problems = [];
+  const dir = path.join(TARGET_ROOT, "rules");
+  if (!fs.existsSync(dir)) return problems;
+  for (const rel of walk(dir)) {
+    if (!rel.endsWith(".md")) continue;
+    const text = fs.readFileSync(path.join(dir, rel), "utf-8");
+    for (const m of text.matchAll(/`([a-z0-9]+(?:-[a-z0-9]+)+)`/g)) {
+      const name = m[1];
+      if (!fs.existsSync(path.join(TARGET_ROOT, "skills", name, "SKILL.md"))) {
+        problems.push(`rules/${rel}: \`${name}\` is not a bundled skill`);
+      }
+    }
+  }
+  return problems;
+}
+
 function prune(files, expected) {
   const stale = [...files.keys()].filter((rel) => !expected.has(rel));
   for (const rel of stale) fs.rmSync(path.join(TARGET_ROOT, rel), { force: true });
@@ -175,9 +194,11 @@ function prune(files, expected) {
 function main() {
   const check = process.argv.slice(2).includes("--check");
   const expected = expectedFiles();
-  const { problems, notes } = checkReferences(expected);
+  const refCheck = checkReferences(expected);
+  const problems = [...refCheck.problems, ...checkRuleSkillRefs()];
+  const notes = refCheck.notes;
   if (problems.length) {
-    console.error(`✗ Unresolved relative references in the bundled skill (${problems.length}):`);
+    console.error(`✗ Unresolved references in bundled skills or rules (${problems.length}):`);
     for (const p of problems) console.error(`  - ${p}`);
     process.exit(1);
   }

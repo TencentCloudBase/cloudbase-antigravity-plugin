@@ -3,7 +3,7 @@
   "name": "cloudbase",
   "displayName": "Tencent CloudBase",
   "version": "0.1.0",
-  "description": "Build, deploy, and manage CloudBase web apps, mini programs, databases, cloud functions, and storage from Antigravity, with guided skills and browser sign-in.",
+  "description": "Build, deploy, and manage CloudBase web apps, mini programs, databases, cloud functions, and storage from Antigravity, with a guided skill and browser sign-in.",
   "logo": "assets/logo.png",
   "suggestedPrompts": [
     "List my CloudBase environments and show which one this project is using.",
