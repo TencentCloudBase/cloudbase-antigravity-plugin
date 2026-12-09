@@ -8,7 +8,7 @@
   "suggestedPrompts": [
     "List my CloudBase environments and show which one this project is using.",
     "Explain whether this project should use CloudBase NoSQL or PostgreSQL, and why.",
-    "Build a minimal web app with a database-backed Todo list, then show me how to preview it."
+    "Which CloudBase capabilities should I enable for a web app with login and a database?"
   ],
   "author": {
     "name": "Tencent CloudBase",

@@ -1,12 +1,12 @@
 # Tencent CloudBase for Antigravity
 
-Build, deploy, and manage CloudBase web apps, mini programs, databases, cloud functions, and storage from Antigravity. The plugin connects to the hosted CloudBase MCP server and bundles three skills that explain how to sequence the tools for common tasks.
+Build, deploy, and manage CloudBase web apps, mini programs, databases, cloud functions, and storage from Antigravity. The plugin connects to the hosted CloudBase MCP server and bundles one skill that explains how to sequence the tools for common tasks.
 
 ## Requirements
 
 - Antigravity App or Antigravity CLI.
 - A Tencent Cloud account with at least one CloudBase environment.
-- No API key, no local server, and no Node.js installation. Sign-in opens in your browser.
+- No API key, no local server, and no Node.js installation are needed to install this plugin. Sign-in opens in your browser. Workflows that generate or run a local web project may need Node.js; the agent tells you before it runs anything that requires it.
 
 ## Setup
 
@@ -17,11 +17,24 @@ Build, deploy, and manage CloudBase web apps, mini programs, databases, cloud fu
 
 Credentials stay in Antigravity's account settings. Never paste an API key into the conversation.
 
+## Included tools
+
+The bundled skill guides you through the hosted MCP tools in these areas, all through browser sign-in:
+
+- Environments: list and inspect the environments available to your account.
+- Databases: NoSQL document databases and PostgreSQL, including schema and security-rule work.
+- Cloud functions and CloudRun: serverless functions and container-based services.
+- Hosting and storage: static site hosting, preview links, and file storage.
+- Authentication: login providers and access configuration for web apps and mini programs.
+- Deployment and diagnostics: deploying web apps and mini programs, reading logs, and checking resource state.
+
+Read-only inspection is always available; anything that creates, changes, or deletes resources follows the confirmation rules below.
+
 ## Try it
 
 - List my CloudBase environments and show which one this project is using.
 - Explain whether this project should use CloudBase NoSQL or PostgreSQL, and why.
-- Build a minimal web app with a database-backed Todo list, then show me how to preview it.
+- Which CloudBase capabilities should I enable for a web app with login and a database?
 
 ## Costs and approvals
 
@@ -32,6 +45,10 @@ Before any step that creates resources, deploys, changes permissions, or deletes
 ## Troubleshooting
 
 - **Sign-in did not complete**: open the plugin's **Accounts** tab, sign out, then sign in again in the browser.
+- **401 / Unauthorized**: the sign-in has not completed or the session has expired. Sign in again from **Accounts** and reconnect the MCP server from the plugin detail page.
+- **Logged in but no environments visible**: the account may be on the other CloudBase site. This plugin connects to the domestic endpoint; check which site owns your environments in the Tencent Cloud console before choosing an environment.
+- **"No MCP servers configured."**: the MCP server has not been enabled yet. Open `/plugin` → **Installed** → **cloudbase**, enable or reconnect it, then sign in; if it persists, uninstall and reinstall the plugin.
+- **Install from GitHub failed (clone failed / 404)**: check that the repository URL is reachable and public from your network. You can also install from a downloaded folder or `.zip` with `agy plugin install <path>`.
 - **No environment selected**: the agent will ask which environment to use; pick one from the list it shows.
 - **A tool is missing**: connection may still be establishing. Reconnect the MCP server from the plugin detail page.
 - **Permission or quota errors**: the message from the server states the cause; check the environment's permissions and plan in the Tencent Cloud console.
@@ -40,14 +57,16 @@ Before any step that creates resources, deploys, changes permissions, or deletes
 
 All plugin tools call `https://tcb-api.cloud.tencent.com/mcp/v1` over HTTPS. After browser OAuth sign-in, calls run as your Tencent Cloud account and use its account identifier (UIN), the environment ID you select, and the arguments of the tool you asked for. Prompts, reasoning, and tool outputs are not sent anywhere except as the arguments of the tool you explicitly invoked.
 
+The OAuth client for this connection is registered dynamically by Antigravity (open Dynamic Client Registration); no client secret is stored in this repository. To revoke its access, remove the Antigravity entry from your Tencent Cloud account's authorized applications list in the console.
+
 The plugin contains no hooks, no telemetry, and no background upload. It does not install binaries, override your local rules, or approve tool calls on your behalf. Credentials are kept by Antigravity and are never stored in this repository.
 
 ## Disconnect and uninstall
 
 - **Disconnect**: open the plugin detail page → **Accounts** → **Sign out**. This stops the MCP server from using your account.
+- **Revoke the OAuth client**: Tencent Cloud console → **Access Management (CAM)** → **Authorized applications** → remove the Antigravity entry.
 - **Uninstall (App)**: **Customizations → Installed** → **⋮** next to CloudBase → **Uninstall**.
 - **Uninstall (CLI)**: `agy plugin uninstall cloudbase`.
-- To revoke the OAuth client registered for your account, remove the Antigravity entry in your Tencent Cloud account's authorized applications.
 
 ## Support
 

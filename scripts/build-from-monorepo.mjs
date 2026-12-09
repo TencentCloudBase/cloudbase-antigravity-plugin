@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 
 /**
- * Sync the three bundled skills from the CloudBase-MCP monorepo into this
+ * Sync the bundled skill from the CloudBase-MCP monorepo into this
  * Antigravity plugin, so the plugin is a build output and never hand-edited.
  *
  * Usage:
- *   node scripts/build-from-monorepo.mjs           Rebuild skills/ + assets/logo.png
+ *   node scripts/build-from-monorepo.mjs           Rebuild skills/ + assets/
  *   node scripts/build-from-monorepo.mjs --check   Fail if the output is stale
  *
- * Only skills/ and assets/logo.png are generated. plugin.json, mcp_config.json,
+ * Only skills/ and assets/ are generated. plugin.json, mcp_config.json,
  * README.md, rules/, CHANGELOG.md, LICENSE and the CI workflow are source files
  * of this repo and are never touched.
  */
@@ -24,19 +24,44 @@ const MONOREPO = process.env.CLOUDBASE_MONOREPO || "/Users/bookerzhao/Projects/C
 const SOURCE_SKILLS = path.join(MONOREPO, "plugin", "cloudbase", "skills");
 const SOURCE_LOGO = path.join(MONOREPO, "plugin", "cloudbase", "assets", "logo.png");
 
-const SKILLS = ["cloudbase", "cloudbase-mcp", "minimal-web-baas-demo"];
+// One self-contained skill, matching the layout of the published partner plugins.
+const SKILLS = ["cloudbase"];
 const SKIP = new Set([".DS_Store", ".gitkeep"]);
+const GENERATED_ROOTS = ["skills", "assets"];
 
+// Prose mentions of files that live in other, unbundled CloudBase skills. They
+// are not links into this plugin. checkReferences() skips only these exact
+// strings; every other unresolved relative path is a hard error in both modes.
+const EXTERNAL_PROSE = new Map([
+  ["skills/cloudbase/SKILL.md", ["references/<skill-id>/SKILL.md"]],
+  ["skills/cloudbase/references/deployment-workflow.md", ["references/protocols/deployment-share.md"]],
+  ["skills/cloudbase/references/tooling-fallback.md", ["references/core.md"]],
+]);
+
+const BACKTICK_REF = /`((?:\.\.\/|references\/)[^`\s]+)`/g;
+const MARKDOWN_LINK = /\]\(((?:references\/|\.\.\/)[^)\s]+)\)/g;
+
+/** Return paths relative to `dir`, including nested directories. */
 function walk(dir, base = "") {
   const out = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (SKIP.has(entry.name)) continue;
     const rel = base ? `${base}/${entry.name}` : entry.name;
-    const full = path.join(dir, rel);
+    const full = path.join(dir, entry.name);
     if (entry.isDirectory()) out.push(...walk(full, rel));
     else if (entry.isFile()) out.push(rel);
   }
   return out.sort();
+}
+
+function directoriesDeepestFirst(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const full = path.join(dir, entry.name);
+    out.push(...directoriesDeepestFirst(full), full);
+  }
+  return out;
 }
 
 function sha256(buf) {
@@ -49,11 +74,24 @@ function normalizeSkillMd(text, skillName) {
   if (!m) throw new Error(`SKILL.md for ${skillName} has no YAML frontmatter`);
   const fields = {};
   for (const line of m[1].split("\n")) {
+    if (!line.trim()) continue;
     const fm = line.match(/^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$/);
-    if (fm) fields[fm[1]] = fm[2];
+    if (!fm) {
+      throw new Error(
+        `SKILL.md for ${skillName} has unsupported multi-line frontmatter: ${line.trim()}`
+      );
+    }
+    fields[fm[1]] = fm[2];
   }
   if (!fields.name || !fields.description) {
     throw new Error(`SKILL.md for ${skillName} is missing name or description`);
+  }
+  // A folded/literal value (>-, >, |-, |) cannot be represented by the
+  // line-based parser above; refuse instead of silently emitting a broken skill.
+  if (/^[>|]/.test(fields.description)) {
+    throw new Error(
+      `SKILL.md for ${skillName} uses a folded/literal description; flatten it to a single line`
+    );
   }
   if (fields.name !== skillName) {
     throw new Error(`SKILL.md for ${skillName} declares name: ${fields.name}`);
@@ -79,25 +117,71 @@ function expectedFiles() {
   return files;
 }
 
+/** Everything currently inside the generated roots, with no allowlist. */
 function actualFiles() {
   const files = new Map();
-  for (const rel of ["skills", "assets/logo.png"]) {
-    const full = path.join(TARGET_ROOT, rel);
+  for (const root of GENERATED_ROOTS) {
+    const full = path.join(TARGET_ROOT, root);
     if (!fs.existsSync(full)) continue;
     if (fs.statSync(full).isDirectory()) {
-      for (const sub of fs.readdirSync(full)) {
-        const d = path.join(full, sub);
-        if (!fs.statSync(d).isDirectory() || !SKILLS.includes(sub)) continue;
-        for (const r of walk(d)) files.set(`skills/${sub}/${r}`, fs.readFileSync(path.join(d, r)));
-      }
-    } else files.set(rel, fs.readFileSync(full));
+      for (const rel of walk(full)) files.set(`${root}/${rel}`, fs.readFileSync(path.join(full, rel)));
+    } else files.set(root, fs.readFileSync(full));
   }
   return files;
+}
+
+/** Reject relative references that do not resolve to a file in the bundle. */
+function checkReferences(files) {
+  const problems = [];
+  const notes = [];
+  for (const [rel, buf] of files) {
+    if (!/\.(md|yaml|yml)$/.test(rel)) continue;
+    const text = buf.toString("utf-8");
+    const refs = [
+      ...[...text.matchAll(BACKTICK_REF)].map((m) => m[1]),
+      ...[...text.matchAll(MARKDOWN_LINK)].map((m) => m[1]),
+    ];
+    for (const raw of refs) {
+      const ref = raw.replace(/[.,;:]+$/, "");
+      // Generic placeholders in prose, not concrete file paths.
+      if (ref.endsWith("/") || ref.includes("...") || ref.includes("<")) continue;
+      if ((EXTERNAL_PROSE.get(rel) || []).includes(ref)) {
+        notes.push(`${rel}: ${ref}`);
+        continue;
+      }
+      // `references/...` is relative to the skill folder; `../...` to the file.
+      const skillRoot = rel.split("/").slice(0, 2).join("/");
+      const base = ref.startsWith("../") ? path.dirname(rel) : skillRoot;
+      const key = path.posix.normalize(path.posix.join(base, ref));
+      if (!files.has(key)) problems.push(`${rel}: ${ref} -> ${key}`);
+    }
+  }
+  return { problems, notes };
+}
+
+function prune(files, expected) {
+  const stale = [...files.keys()].filter((rel) => !expected.has(rel));
+  for (const rel of stale) fs.rmSync(path.join(TARGET_ROOT, rel), { force: true });
+  for (const root of GENERATED_ROOTS) {
+    const full = path.join(TARGET_ROOT, root);
+    if (!fs.existsSync(full)) continue;
+    for (const dir of directoriesDeepestFirst(full)) {
+      if (dir !== full && fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);
+    }
+  }
+  return stale;
 }
 
 function main() {
   const check = process.argv.slice(2).includes("--check");
   const expected = expectedFiles();
+  const { problems, notes } = checkReferences(expected);
+  if (problems.length) {
+    console.error(`✗ Unresolved relative references in the bundled skill (${problems.length}):`);
+    for (const p of problems) console.error(`  - ${p}`);
+    process.exit(1);
+  }
+
   const actual = actualFiles();
   const diffs = [];
   for (const [rel, buf] of expected) {
@@ -115,6 +199,10 @@ function main() {
       process.exit(1);
     }
     console.log(`✓ In sync with ${MONOREPO} (${expected.size} generated files)`);
+    if (notes.length) {
+      console.log(`ℹ ${notes.length} external-skill prose references (not bundled, by design):`);
+      for (const n of notes) console.log(`  - ${n}`);
+    }
     return;
   }
 
@@ -123,12 +211,12 @@ function main() {
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, buf);
   }
-  // Drop skills that are no longer part of the bundle.
-  const skillsDir = path.join(TARGET_ROOT, "skills");
-  for (const sub of fs.readdirSync(skillsDir)) {
-    if (!SKILLS.includes(sub)) fs.rmSync(path.join(skillsDir, sub), { recursive: true, force: true });
-  }
+  const removed = prune(actualFiles(), expected);
   console.log(`✓ Synced ${expected.size} files from ${SOURCE_SKILLS}`);
+  if (removed.length) {
+    console.log(`✓ Removed ${removed.length} stale file(s):`);
+    for (const r of removed) console.log(`  - ${r}`);
+  }
 }
 
 main();
