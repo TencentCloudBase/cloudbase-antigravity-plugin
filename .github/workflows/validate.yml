@@ -1,0 +1,60 @@
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The installer downloads the latest build for this platform and checks it
+      # against the SHA-512 in its release manifest before installing.
+      - name: Install the Antigravity CLI
+        run: |
+          curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir "$RUNNER_TEMP/agy"
+          echo "$RUNNER_TEMP/agy" >> "$GITHUB_PATH"
+
+      # The same check the Antigravity Marketplace requires: 0 errors and 0 warnings.
+      # It needs no Google sign-in.
+      - name: Validate the plugin
+        run: |
+          agy --version
+          agy plugin validate --strict .
+
+      - name: Check that the version, changelog and release tag agree
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version plugin.json)
+          if ! awk -v want="## [$version] - " '
+            /^## \[[^]]+\] - [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ && index($0, want) == 1 { found = 1 }
+            END { exit found ? 0 : 1 }
+          ' CHANGELOG.md; then
+            echo "CHANGELOG.md has no anchored, dated entry for $version (the version in plugin.json)." >&2
+            exit 1
+          fi
+          if [ -n "${RELEASE_TAG:-}" ]; then
+            tag=${RELEASE_TAG#v}
+            if [ "$tag" != "$version" ]; then
+              echo "Release tag $RELEASE_TAG does not match plugin.json version $version." >&2
+              exit 1
+            fi
+            echo "Release tag $RELEASE_TAG matches version $version."
+          else
+            echo "Not a release event; skipping the tag check."
+          fi
