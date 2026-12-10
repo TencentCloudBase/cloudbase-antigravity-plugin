@@ -44,6 +44,10 @@ Read-only calls (listing environments, reading schemas, checking tool descriptio
 
 Before any step that creates resources, deploys, changes permissions, or deletes anything, the agent shows which environment is affected, what will change, and the cost involved, then waits for your explicit yes. A change of environment or operation needs a fresh confirmation. Nothing is auto-approved in the background. The plugin ships no hooks and no telemetry.
 
+## Validation
+
+Run `agy plugin validate --strict .` from the repository root to check the manifest, the bundled skill, the rule and the MCP configuration. Run `node scripts/build-from-monorepo.mjs --check` to verify that the bundled skill matches its source.
+
 ## Troubleshooting
 
 - **Sign-in did not complete**: open the plugin's **Accounts** tab, sign out, then sign in again in the browser.
