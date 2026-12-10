@@ -28,6 +28,8 @@ The bundled skill guides you through the hosted MCP tools in these areas, all th
 - Authentication: login providers and access configuration for web apps and mini programs.
 - Deployment and diagnostics: deploying web apps and mini programs, reading logs, and checking resource state.
 
+This plugin bundles one skill. Its routing table mentions skill IDs from the wider CloudBase skills pack; those skills are not included. Work stays within the bundled skill's references and the hosted MCP tools.
+
 Read-only inspection is always available; anything that creates, changes, or deletes resources follows the confirmation rules below.
 
 ## Try it

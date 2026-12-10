@@ -160,6 +160,24 @@ function checkReferences(files) {
   return { problems, notes };
 }
 
+/** Routing hints are skill IDs from the wider pack, documented as out of scope. */
+function countRoutingHints(files) {
+  const sourceSkills = new Set(fs.readdirSync(SOURCE_SKILLS, { withFileTypes: true })
+    .filter((e) => e.isDirectory()).map((e) => e.name));
+  const hints = new Set();
+  for (const [rel, buf] of files) {
+    if (!/\.(md|yaml|yml)$/.test(rel)) continue;
+    const text = buf.toString("utf-8");
+    for (const m of text.matchAll(/`([a-z0-9]+(?:-[a-z0-9]+)+)`/g)) {
+      if (sourceSkills.has(m[1]) && !SKILLS.includes(m[1])) hints.add(m[1]);
+    }
+    for (const m of text.matchAll(/^\s*firstRead:\s*([a-z0-9-]+)\s*$/gm)) {
+      if (sourceSkills.has(m[1]) && !SKILLS.includes(m[1])) hints.add(m[1]);
+    }
+  }
+  return hints.size;
+}
+
 /** Rules are always-on: a skill named there must exist in the bundle. */
 function checkRuleSkillRefs() {
   const problems = [];
@@ -220,6 +238,10 @@ function main() {
       process.exit(1);
     }
     console.log(`✓ In sync with ${MONOREPO} (${expected.size} generated files)`);
+    const hints = countRoutingHints(expected);
+    if (hints) {
+      console.log(`ℹ ${hints} routing hints to skills from the wider pack (not bundled; scope stated in rules/AGENTS.md and README.md)`);
+    }
     if (notes.length) {
       console.log(`ℹ ${notes.length} external-skill prose references (not bundled, by design):`);
       for (const n of notes) console.log(`  - ${n}`);
