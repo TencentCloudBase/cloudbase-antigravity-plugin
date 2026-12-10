@@ -53,7 +53,7 @@ Run `agy plugin validate --strict .` from the repository root to check the manif
 - **Sign-in did not complete**: open the plugin's **Accounts** tab, sign out, then sign in again in the browser.
 - **401 / Unauthorized**: the sign-in has not completed or the session has expired. Sign in again from **Accounts** and reconnect the MCP server from the plugin detail page.
 - **Logged in but no environments visible**: the account may be on the other CloudBase site. This plugin connects to the domestic endpoint; check which site owns your environments in the Tencent Cloud console before choosing an environment.
-- **"No MCP servers configured."**: the MCP server has not been enabled yet. Open `/plugin` → **Installed** → **cloudbase**, enable or reconnect it, then sign in; if it persists, uninstall and reinstall the plugin.
+- **"No MCP servers configured." from `agy mcp list`**: that command lists MCP servers added separately, not the one bundled with the plugin. The plugin's server appears in the **MCP** tab on its detail page, and `agy plugin list --json` shows it under **mcpServers**. An empty list here is expected; sign in or reconnect only when a tool is actually unavailable.
 - **Install from GitHub failed (clone failed / 404)**: check that the repository URL is reachable and public from your network. You can also install from a downloaded folder or `.zip` with `agy plugin install <path>`.
 - **No environment selected**: the agent will ask which environment to use; pick one from the list it shows.
 - **A tool is missing**: connection may still be establishing. Reconnect the MCP server from the plugin detail page.
