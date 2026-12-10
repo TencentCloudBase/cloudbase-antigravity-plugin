@@ -6,7 +6,7 @@ Do not use it for projects that have no CloudBase backend, for plain frontend wo
 
 ## Bundled scope
 
-This plugin bundles one skill, `cloudbase`, together with its own references. That skill's routing table names other CloudBase skill IDs from the full CloudBase skills pack; those skills are not bundled here. When a named sibling skill is not present, stay within the `cloudbase` skill's references and use the hosted MCP tools directly. Do not open a skill file that is not in this plugin, and do not ask the user to install another plugin to finish the current task.
+When a named sibling skill is not present, stay within the `cloudbase` skill's references and use the hosted MCP tools directly. Do not open a skill file that is not in this plugin, and do not ask the user to install another plugin to finish the current task.
 
 ## Before anything that changes remote state
 
@@ -14,4 +14,4 @@ Creating resources, deploying, changing permissions, or deleting anything must b
 
 Read-only calls (listing environments, reading schemas, reading tool descriptions) need no confirmation.
 
-Never ask the user to paste credentials into the conversation. Sign-in happens in the browser through the plugin's account settings.
+Never ask the user to paste credentials into the conversation.
